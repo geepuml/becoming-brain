@@ -35,4 +35,4 @@ privacy: passed
 ---
 ```
 
-The public journal does not display dates. Entry sequencing is not encoded in publication metadata, reducing correlation with private activity.
+The index and essays may show the month and year of first public release. After checking the first successful public Pages deployment, add its UTC month to PUBLIC_MONTHS in scripts/build_site.py during a reviewed update. An essay without a verified release month stays undated. The build reads no Git history, filesystem dates or private sources.

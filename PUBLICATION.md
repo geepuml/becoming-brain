@@ -20,6 +20,10 @@ An entry must not reveal or enable inference about:
 
 Removing names is not sufficient. The question is whether a motivated reader could reconstruct the originating person, event, domain, place, or time.
 
+## Publication labels
+
+A separate label may show only the confirmed month and year of the first successful public release. Never use a draft date, an event date or a private record for this label. Keep the entry text and frontmatter free of dates. Omit the label if it would increase the risk of identifying someone or reconstructing an event.
+
 ## Admission
 
 Before publication:

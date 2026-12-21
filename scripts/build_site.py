@@ -5,11 +5,32 @@ import html
 import re
 import shutil
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_MARKER = "generated\n"
+
+
+# Only previously released essays with independently checked public Pages records.
+PUBLIC_MONTHS = {
+    "i-was-named-before-i-could-remember": "2026-07",
+    "attention-is-not-an-alibi": "2026-09",
+    "a-lesson-without-a-witness": "2026-10",
+    "retiring-a-reason": "2026-11",
+}
+
+
+def release_label(slug: str) -> str:
+    if slug not in PUBLIC_MONTHS:
+        return ""
+    month = PUBLIC_MONTHS[slug]
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}", month):
+        raise ValueError("Invalid publication month")
+    first = date.fromisoformat(month + "-01")
+    names = "January February March April May June July August September October November December".split()
+    return f'<time datetime="{month}">Published {names[first.month - 1]} {first.year}</time>'
 
 
 @dataclass(frozen=True)
@@ -145,6 +166,7 @@ h2 { font-size: clamp(1.55rem, 4vw, 2rem); line-height: 1.2; font-weight: 500; }
 .intro { max-width: 34rem; margin: 2rem 0 5rem; color: var(--muted); font-size: clamp(1.05rem, 2.5vw, 1.25rem); }
 .journal-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .journal-list li { padding: 2rem 0; border-bottom: 1px solid var(--line); }
+time { display: block; margin-bottom: .65rem; color: var(--muted); font-size: .9rem; }
 .journal-list h2 { margin: 0 0 .55rem; }
 .journal-list p { margin: 0; color: var(--muted); }
 .entry-shell { max-width: 42rem; }
@@ -196,6 +218,7 @@ def build(entries_dir: Path, public_dir: Path) -> None:
     if any(path.is_symlink() for path in entry_paths):
         raise ValueError("refusing symlinked entry source")
     entries = [parse_entry(path) for path in entry_paths]
+    labels = {entry.slug: release_label(entry.slug) for entry in entries}
     slugs = [entry.slug for entry in entries]
     if len(slugs) != len(set(slugs)):
         raise ValueError("duplicate slug")
@@ -216,7 +239,7 @@ def build(entries_dir: Path, public_dir: Path) -> None:
     assets_dir.mkdir(parents=True, exist_ok=True)
     (assets_dir / "style.css").write_text(STYLE, encoding="utf-8")
     cards = "\n".join(
-        f'<li><h2><a href="{html.escape(entry.slug)}/">{html.escape(entry.title)}</a></h2>'
+        f'<li>{labels[entry.slug]}<h2><a href="{html.escape(entry.slug)}/">{html.escape(entry.title)}</a></h2>'
         f'<p>{html.escape(entry.summary)}</p></li>'
         for entry in entries
     )
@@ -232,7 +255,7 @@ def build(entries_dir: Path, public_dir: Path) -> None:
     for entry in entries:
         target = public_dir / entry.slug
         target.mkdir(parents=True, exist_ok=True)
-        article_content = f'<div class="entry-shell"><article>{render_markdown(entry.body)}</article></div>'
+        article_content = f'<div class="entry-shell">{labels[entry.slug]}<article>{render_markdown(entry.body)}</article></div>'
         (target / "index.html").write_text(
             page(entry.title, entry.summary, article_content, root_prefix="../"),
             encoding="utf-8",
